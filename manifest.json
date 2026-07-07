@@ -1,16 +1,17 @@
 {
   "name": "抗コリン薬リスクスケール算出ツール",
   "short_name": "抗コリン薬スコア",
-  "description": "日本版抗コリン薬リスクスケールに基づく簡易算出ツール",
+  "description": "日本版抗コリン薬リスクスケールの簡易算出ツール",
+  "lang": "ja",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
+  "orientation": "portrait",
   "background_color": "#eef2f3",
   "theme_color": "#1f6f78",
-  "lang": "ja",
   "icons": [
-    { "src": "icon-180.png", "sizes": "180x180", "type": "image/png", "purpose": "any maskable" },
-    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
-    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+    { "src": "./icon-180.png", "sizes": "180x180", "type": "image/png", "purpose": "any" },
+    { "src": "./icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "./icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
   ]
 }
