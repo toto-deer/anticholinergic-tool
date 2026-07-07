@@ -1,0 +1,617 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#1f6f78">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="抗コリン薬スコア">
+<link rel="apple-touch-icon" href="icon-180.png">
+
+<title>抗コリン薬リスクスケール算出ツール</title>
+<style>
+  :root{
+    --bg:#eef2f3;
+    --panel:#ffffff;
+    --ink:#1f2d3a;
+    --sub:#5b6b78;
+    --line:#d7dee2;
+    --accent:#1f6f78;
+    --accent-dark:#164e55;
+    --s3:#c0392b;
+    --s3-bg:#fdecea;
+    --s2:#b8860b;
+    --s2-bg:#fdf4e0;
+    --s1:#2b6cb0;
+    --s1-bg:#e8f1fb;
+    --warn-bg:#f5f0e6;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background:var(--bg);
+    color:var(--ink);
+    font-family:"Yu Gothic UI","Meiryo UI","Hiragino Kaku Gothic ProN",sans-serif;
+    line-height:1.6;
+  }
+  header{
+    background:linear-gradient(135deg,var(--accent-dark),var(--accent));
+    color:#fff;
+    padding:22px 28px;
+  }
+  header h1{
+    margin:0 0 4px 0;
+    font-size:20px;
+    letter-spacing:.02em;
+  }
+  header p{
+    margin:0;
+    font-size:12.5px;
+    color:#dcefef;
+    opacity:.9;
+  }
+  .wrap{
+    max-width:1080px;
+    margin:24px auto 60px;
+    padding:0 20px;
+  }
+  .panel{
+    background:var(--panel);
+    border:1px solid var(--line);
+    border-radius:10px;
+    padding:20px 22px;
+    margin-bottom:20px;
+    box-shadow:0 1px 3px rgba(0,0,0,.04);
+  }
+  .panel h2{
+    font-size:15px;
+    margin:0 0 12px 0;
+    color:var(--accent-dark);
+    border-left:4px solid var(--accent);
+    padding-left:10px;
+  }
+  textarea{
+    width:100%;
+    min-height:200px;
+    resize:vertical;
+    border:1px solid var(--line);
+    border-radius:8px;
+    padding:12px 14px;
+    font-size:14px;
+    font-family:"Yu Gothic UI","Meiryo UI",sans-serif;
+    color:var(--ink);
+  }
+  textarea:focus{
+    outline:2px solid var(--accent);
+    outline-offset:1px;
+  }
+  .row{
+    display:flex;
+    gap:10px;
+    margin-top:12px;
+    flex-wrap:wrap;
+  }
+  button{
+    font-size:14px;
+    border-radius:7px;
+    border:1px solid var(--accent);
+    padding:9px 18px;
+    cursor:pointer;
+    font-weight:600;
+    transition:background .15s ease;
+  }
+  .btn-primary{
+    background:var(--accent);
+    color:#fff;
+  }
+  .btn-primary:hover{ background:var(--accent-dark); }
+  .btn-ghost{
+    background:#fff;
+    color:var(--accent-dark);
+  }
+  .btn-ghost:hover{ background:#f0f6f6; }
+  .btn-small{
+    padding:5px 10px;
+    font-size:12.5px;
+  }
+  .total-box{
+    display:flex;
+    align-items:center;
+    gap:22px;
+    flex-wrap:wrap;
+  }
+  .total-score{
+    font-size:44px;
+    font-weight:800;
+    color:var(--accent-dark);
+    line-height:1;
+  }
+  .total-label{
+    font-size:12.5px;
+    color:var(--sub);
+  }
+  .badge-counts{
+    display:flex;
+    gap:10px;
+    flex-wrap:wrap;
+  }
+  .badge{
+    padding:6px 12px;
+    border-radius:20px;
+    font-size:12.5px;
+    font-weight:600;
+    white-space:nowrap;
+  }
+  .badge.s3{ background:var(--s3-bg); color:var(--s3); }
+  .badge.s2{ background:var(--s2-bg); color:var(--s2); }
+  .badge.s1{ background:var(--s1-bg); color:var(--s1); }
+  table{
+    width:100%;
+    border-collapse:collapse;
+    font-size:13.5px;
+    margin-top:6px;
+  }
+  th,td{
+    text-align:left;
+    padding:9px 10px;
+    border-bottom:1px solid var(--line);
+    vertical-align:top;
+  }
+  th{
+    color:var(--sub);
+    font-weight:600;
+    font-size:12.5px;
+  }
+  .score-pill{
+    display:inline-block;
+    min-width:26px;
+    text-align:center;
+    padding:2px 9px;
+    border-radius:14px;
+    font-weight:700;
+  }
+  .score-pill.s3{ background:var(--s3-bg); color:var(--s3); }
+  .score-pill.s2{ background:var(--s2-bg); color:var(--s2); }
+  .score-pill.s1{ background:var(--s1-bg); color:var(--s1); }
+  .line-orig{
+    color:var(--sub);
+    font-size:12px;
+  }
+  .empty-msg{
+    color:var(--sub);
+    font-size:13px;
+    padding:6px 0;
+  }
+  .unmatched-item{
+    display:flex;
+    align-items:center;
+    gap:8px;
+    flex-wrap:wrap;
+    padding:8px 10px;
+    background:var(--warn-bg);
+    border-radius:7px;
+    margin-bottom:8px;
+    font-size:13px;
+  }
+  .unmatched-item select{
+    font-size:13px;
+    padding:4px 6px;
+    border-radius:5px;
+    border:1px solid var(--line);
+  }
+  .note{
+    font-size:12px;
+    color:var(--sub);
+  }
+  footer{
+    max-width:1080px;
+    margin:0 auto 50px;
+    padding:0 20px;
+    font-size:11.5px;
+    color:var(--sub);
+  }
+  footer a{ color:var(--accent-dark); }
+  .tag-oad{
+    font-size:10.5px;
+    color:#fff;
+    background:#7d8b96;
+    border-radius:4px;
+    padding:1px 5px;
+    margin-left:6px;
+  }
+  details summary{
+    cursor:pointer;
+    color:var(--accent-dark);
+    font-size:13px;
+    margin-bottom:6px;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>抗コリン薬リスクスケール算出ツール</h1>
+  <p>一般社団法人 日本老年薬学会「日本版抗コリン薬リスクスケール」第2版（2024年5月）準拠 ／ オフライン・院内端末専用</p>
+</header>
+
+<div class="wrap">
+
+  <div class="panel">
+    <h2>① 処方内容を貼り付け</h2>
+    <p class="note">電子カルテの処方欄をそのままコピー＆ペーストしてください。1行に1薬剤が含まれる形式を想定しています（用法・用量が同じ行にあっても構いません）。</p>
+    <textarea id="input" placeholder="例：
+アムロジピン錠5mg 1錠 分1 朝食後
+ジフェンヒドラミン塩酸塩錠 1錠 分1 就寝前
+ソリフェナシンコハク酸塩錠5mg 1錠 分1 朝食後
+センノシド錠12mg 2錠 分1 就寝前"></textarea>
+    <div class="row">
+      <button class="btn-primary" id="runBtn">スコアを算出</button>
+      <button class="btn-ghost" id="sampleBtn">サンプルを入力</button>
+      <button class="btn-ghost" id="clearBtn">クリア</button>
+    </div>
+  </div>
+
+  <div class="panel" id="resultPanel" style="display:none;">
+    <h2>② 算出結果</h2>
+    <div class="total-box">
+      <div>
+        <div class="total-score" id="totalScore">0</div>
+        <div class="total-label">総抗コリン薬負荷（合計スコア）</div>
+      </div>
+      <div class="badge-counts" id="badgeCounts"></div>
+    </div>
+  </div>
+
+  <div class="panel" id="matchedPanel" style="display:none;">
+    <h2>③ 該当薬剤の内訳</h2>
+    <table id="matchedTable">
+      <thead>
+        <tr><th style="width:34%;">貼り付けた行</th><th style="width:26%;">該当薬剤（一般名）</th><th style="width:20%;">薬効群</th><th style="width:10%;">スコア</th></tr>
+      </thead>
+      <tbody id="matchedBody"></tbody>
+    </table>
+  </div>
+
+  <div class="panel" id="unmatchedPanel" style="display:none;">
+    <h2>④ 自動判定できなかった行</h2>
+    <p class="note">薬剤名の表記ゆれ（商品名・略号・空白の有無など）により自動判定できなかった行です。該当する薬剤があれば下のプルダウンから選択すると、合計スコアに反映されます。抗コリン薬に該当しない薬剤（対象外の薬剤）はそのままで問題ありません。</p>
+    <div id="unmatchedList"></div>
+  </div>
+
+  <div class="panel">
+    <details>
+      <summary>収載されている158薬剤の一覧を見る</summary>
+      <table>
+        <thead><tr><th style="width:60%;">一般名</th><th style="width:20%;">スコア</th><th style="width:20%;">主な商品名（別名）</th></tr></thead>
+        <tbody id="allDrugsBody"></tbody>
+      </table>
+    </details>
+  </div>
+
+</div>
+
+<footer>
+  ※本ツールは一般社団法人日本老年薬学会「日本版抗コリン薬リスクスケール」第2版（2024年5月／2024年5月22日追記）に掲載された158薬剤のスコアを基に、院内での一次スクリーニングを補助する目的で作成した非公式の参考ツールです。商品名・略称等の自動照合には限界があり、誤判定・見落としの可能性があります。最終的なリスク評価および処方判断は、必ず添付文書および原資料と併せて医師・薬剤師が行ってください。本ツールは学会の公式アプリ・ウェブサイトではありません。
+</footer>
+
+<script>
+/* ===========================================================
+   日本版抗コリン薬リスクスケール 第2版（158薬剤）データベース
+   [一般名, スコア, 薬効群, 別名（商品名等）配列]
+   =========================================================== */
+const DRUGS = [
+["トリアゾラム",1,"睡眠薬",["ハルシオン"]],
+["エスタゾラム",1,"睡眠薬",["ユーロジン"]],
+["フルニトラゼパム",1,"睡眠薬",["サイレース","ロヒプノール"]],
+["フルラゼパム",1,"睡眠薬",["ダルメート"]],
+["アルプラゾラム",1,"抗不安薬",["ソラナックス","コンスタン"]],
+["クロラゼプ酸",1,"抗不安薬",["メンドン"]],
+["クロルジアゼポキシド",1,"抗不安薬",["コントール","バランス"]],
+["ロラゼパム",1,"抗不安薬",["ワイパックス"]],
+["ジアゼパム",1,"抗不安薬",["セルシン","ホリゾン"]],
+["クロナゼパム",1,"抗てんかん薬",["リボトリール","ランドセン"]],
+["フェノバルビタール",1,"抗てんかん薬",["フェノバール"]],
+["カルバマゼピン",2,"抗てんかん薬",["テグレトール"]],
+["バルプロ酸",1,"抗てんかん薬",["デパケン","セレニカ"]],
+["カルビドパ/レボドパ",1,"パーキンソン病治療薬",["メネシット","デュオドーパ"]],
+["レボドパ",1,"パーキンソン病治療薬",["ドパストン","ドパゾール"]],
+["アマンタジン",2,"パーキンソン病治療薬",["シンメトレル"]],
+["プラミペキソール",1,"パーキンソン病治療薬",["ビ・シフロール","ミラペックス"]],
+["ブロモクリプチン",1,"パーキンソン病治療薬",["パーロデル"]],
+["ロチゴチン",1,"パーキンソン病治療薬",["ニュープロ"]],
+["トリヘキシフェニジル",3,"パーキンソン病治療薬（抗コリン薬）",["アーテン"]],
+["ビペリデン",3,"パーキンソン病治療薬（抗コリン薬）",["アキネトン"]],
+["セレギリン",1,"パーキンソン病治療薬",["エフピー"]],
+["エンタカポン",1,"パーキンソン病治療薬",["コムタン"]],
+["クロルプロマジン",3,"定型抗精神病薬",["コントミン","ウインタミン"]],
+["プロクロルペラジン",2,"定型抗精神病薬",["ノバミン"]],
+["プロペリシアジン",2,"定型抗精神病薬",["ニューレプチル"]],
+["フルフェナジン",2,"定型抗精神病薬",["フルメジン"]],
+["ペルフェナジン",2,"定型抗精神病薬",["ピーゼットシー"]],
+["レボメプロマジン",2,"定型抗精神病薬",["ヒルナミン","レボトミン"]],
+["ハロペリドール",1,"定型抗精神病薬",["セレネース"]],
+["クロザピン",3,"非定型抗精神病薬",["クロザリル"]],
+["オランザピン",2,"非定型抗精神病薬",["ジプレキサ"]],
+["クエチアピン",2,"非定型抗精神病薬",["セロクエル","ビプレッソ"]],
+["アセナピン",1,"非定型抗精神病薬",["シクレスト"]],
+["パリペリドン",1,"非定型抗精神病薬",["インヴェガ","ゼプリオン"]],
+["ブロナンセリン",1,"非定型抗精神病薬",["ロナセン"]],
+["リスペリドン",1,"非定型抗精神病薬",["リスパダール"]],
+["アリピプラゾール",1,"非定型抗精神病薬",["エビリファイ"]],
+["ゾテピン",2,"抗精神病薬",["ロドピン"]],
+["リチウム",1,"気分安定薬",["リーマス"]],
+["デュロキセチン",1,"抗うつ薬（SNRI）",["サインバルタ"]],
+["ベンラファキシン",1,"抗うつ薬（SNRI）",["イフェクサー"]],
+["パロキセチン",2,"抗うつ薬（SSRI）",["パキシル"]],
+["エスシタロプラム",1,"抗うつ薬（SSRI）",["レクサプロ"]],
+["セルトラリン",1,"抗うつ薬（SSRI）",["ジェイゾロフト"]],
+["フルボキサミン",1,"抗うつ薬（SSRI）",["デプロメール","ルボックス"]],
+["アミトリプチリン",3,"抗うつ薬（三環系）",["トリプタノール"]],
+["アモキサピン",3,"抗うつ薬（三環系）",["アモキサン"]],
+["イミプラミン",3,"抗うつ薬（三環系）",["トフラニール"]],
+["クロミプラミン",3,"抗うつ薬（三環系）",["アナフラニール"]],
+["トリミプラミン",3,"抗うつ薬（三環系）",["スルモンチール"]],
+["ノルトリプチリン",3,"抗うつ薬（三環系）",["ノリトレン"]],
+["ドスレピン",2,"抗うつ薬（三環系）",["プロチアデン"]],
+["ロフェプラミン",2,"抗うつ薬（三環系）",["アンプリット"]],
+["セチプチリン",2,"抗うつ薬（四環系）",["テシプール"]],
+["マプロチリン",2,"抗うつ薬（四環系）",["ルジオミール"]],
+["ミアンセリン",2,"抗うつ薬（四環系）",["テトラミド"]],
+["ミルタザピン",1,"抗うつ薬（NaSSA）",["リフレックス","レメロン"]],
+["トラゾドン",1,"抗うつ薬（その他）",["デジレル","レスリン"]],
+["チザニジン",3,"中枢性筋弛緩薬",["テルネリン"]],
+["エペリゾン",2,"中枢性筋弛緩薬",["ミオナール"]],
+["クロルゾキサゾン",2,"中枢性筋弛緩薬",[]],
+["バクロフェン",2,"中枢性筋弛緩薬",["ギャバロン","リオレサール"]],
+["メトカルバモール",1,"中枢性筋弛緩薬",[]],
+["ジフェニドール",3,"鎮暈薬",["セファドール"]],
+["ジメンヒドリナート",3,"制吐薬・鎮暈薬",["ドラマミン"]],
+["スコポラミン",3,"制吐薬・鎮暈薬",["ハイスコ"]],
+["スマトリプタン",1,"片頭痛治療薬",["イミグラン"]],
+["ゾルミトリプタン",1,"片頭痛治療薬",["ゾーミッグ"]],
+["ナラトリプタン",1,"片頭痛治療薬",["アマージ"]],
+["ジゴキシン",1,"強心薬",["ジゴシン"]],
+["一硝酸イソソルビド",1,"狭心症治療薬",["アイトロール"]],
+["硝酸イソソルビド",1,"狭心症治療薬",["ニトロール","フランドル"]],
+["ジピリダモール",1,"狭心症治療薬",["ペルサンチン"]],
+["ジソピラミド",2,"抗不整脈薬",["リスモダン"]],
+["キニジン",1,"抗不整脈薬",[]],
+["アミオダロン",1,"抗不整脈薬",["アンカロン"]],
+["カプトプリル",1,"降圧薬（ACE阻害薬）",["カプトリル"]],
+["トランドラプリル",1,"降圧薬（ACE阻害薬）",["オドリック"]],
+["ベナゼプリル",1,"降圧薬（ACE阻害薬）",["チバセン"]],
+["ジルチアゼム",1,"降圧薬（Ca拮抗薬）",["ヘルベッサー"]],
+["ニフェジピン",1,"降圧薬（Ca拮抗薬）",["アダラート"]],
+["アテノロール",1,"降圧薬（β遮断薬）",["テノーミン"]],
+["ベタキソロール",1,"降圧薬（β遮断薬）",["ケルロング"]],
+["メトプロロール",1,"降圧薬（β遮断薬）",["セロケン","ロプレソール"]],
+["ヒドララジン",1,"降圧薬（血管拡張薬）",["アプレゾリン"]],
+["イソソルビド",1,"利尿薬",["イソバイド"]],
+["トリアムテレン",1,"利尿薬",["トリテレン"]],
+["フロセミド",1,"利尿薬",["ラシックス"]],
+["クロペラスチン",2,"鎮咳薬",["フスタゾール"]],
+["デキストロメトルファン",1,"鎮咳薬",["メジコン"]],
+["コデイン",1,"鎮咳薬",["リン酸コデイン"]],
+["グアイフェネシン",1,"鎮咳去痰薬",[]],
+["テオフィリン",2,"気管支喘息治療薬",["テオドール","ユニフィル"]],
+["アトロピン",3,"消化管疾患治療薬",["硫酸アトロピン"]],
+["チキジウム",3,"消化管疾患治療薬",["チアトン"]],
+["ブチルスコポラミン",3,"消化管疾患治療薬",["ブスコパン"]],
+["プロパンテリン",3,"消化管疾患治療薬",["プロ・バンサイン"]],
+["ロペラミド",1,"消化管疾患治療薬",["ロペミン"]],
+["シメチジン",2,"消化管疾患治療薬（H2拮抗薬）",["タガメット"]],
+["ニザチジン",1,"消化管疾患治療薬（H2拮抗薬）",["アシノン"]],
+["ファモチジン",1,"消化管疾患治療薬（H2拮抗薬）",["ガスター"]],
+["ランソプラゾール",1,"消化管疾患治療薬（PPI）",["タケプロン"]],
+["ジサイクロミン",3,"消化管疾患治療薬",["コランチル"]],
+["トリメブチン",1,"消化管運動機能改善薬",["セレキノン"]],
+["ドンペリドン",1,"消化管運動機能改善薬",["ナウゼリン"]],
+["メトクロプラミド",1,"消化管運動機能改善薬",["プリンペラン"]],
+["コルチゾン",1,"副腎皮質ステロイド",["コートン"]],
+["デキサメタゾン",1,"副腎皮質ステロイド",["デカドロン"]],
+["トリアムシノロン",1,"副腎皮質ステロイド",["レダコート"]],
+["ヒドロコルチゾン",1,"副腎皮質ステロイド",["コートリル"]],
+["プレドニゾロン",1,"副腎皮質ステロイド",["プレドニン"]],
+["メチルプレドニゾロン",1,"副腎皮質ステロイド",["メドロール"]],
+["イミダフェナシン",3,"頻尿・過活動膀胱治療薬",["ウリトス","ステーブラ"]],
+["ソリフェナシン",3,"頻尿・過活動膀胱治療薬",["ベシケア"]],
+["トルテロジン",3,"頻尿・過活動膀胱治療薬",["デトルシトール"]],
+["フェソテロジン",3,"頻尿・過活動膀胱治療薬",["トビエース"]],
+["オキシブチニン",3,"頻尿・過活動膀胱治療薬",["ポラキス","ネオキシ"]],
+["プロピベリン",3,"頻尿・過活動膀胱治療薬",["バップフォー"]],
+["フラボキサート",3,"頻尿・過活動膀胱治療薬",["ブラダロン"]],
+["ワルファリン",1,"抗血栓薬",["ワーファリン"]],
+["コルヒチン",1,"痛風発作寛解・予防薬",[]],
+["メトホルミン",1,"糖尿病治療薬",["メトグルコ"]],
+["アザチオプリン",1,"免疫抑制薬",["イムラン","アザニン"]],
+["シクロスポリン",1,"免疫抑制薬",["サンディミュン","ネオーラル"]],
+["メトトレキサート",1,"免疫抑制薬",["リウマトレックス"]],
+["カルビノキサミン",3,"アレルギー疾患治療薬（第一世代）",[]],
+["クレマスチン",3,"アレルギー疾患治療薬（第一世代）",["タベジール"]],
+["クロルフェニラミン",3,"アレルギー疾患治療薬（第一世代）",["ポララミン"]],
+["ジフェニルピラリン",3,"アレルギー疾患治療薬（第一世代）",[]],
+["ジフェンヒドラミン",3,"アレルギー疾患治療薬（第一世代）",["レスタミン","ベナ"]],
+["シプロヘプタジン",3,"アレルギー疾患治療薬（第一世代）",["ペリアクチン"]],
+["ヒドロキシジン",3,"アレルギー疾患治療薬（第一世代）",["アタラックス"]],
+["フェニラミン",3,"アレルギー疾患治療薬（第一世代）",[]],
+["プロメタジン",3,"アレルギー疾患治療薬（第一世代）",["ピレチア","ヒベルナ"]],
+["アリメマジン",2,"アレルギー疾患治療薬（第一世代）",["アリメジン"]],
+["メキタジン",3,"アレルギー疾患治療薬（第二世代）",["ゼスラン","ニポラジン"]],
+["セチリジン",2,"アレルギー疾患治療薬（第二世代）",["ジルテック"]],
+["エピナスチン",1,"アレルギー疾患治療薬（第二世代）",["アレジオン"]],
+["エメダスチン",1,"アレルギー疾患治療薬（第二世代）",["レミカット","ダレン"]],
+["オロパタジン",1,"アレルギー疾患治療薬（第二世代）",["アレロック"]],
+["ケトチフェン",1,"アレルギー疾患治療薬（第二世代）",["ザジテン"]],
+["デスロラタジン",1,"アレルギー疾患治療薬（第二世代）",["デザレックス"]],
+["フェキソフェナジン",1,"アレルギー疾患治療薬（第二世代）",["アレグラ"]],
+["ルパタジン",1,"アレルギー疾患治療薬（第二世代）",["ルパフィン"]],
+["レボセチリジン",1,"アレルギー疾患治療薬（第二世代）",["ザイザル"]],
+["ロラタジン",1,"アレルギー疾患治療薬（第二世代）",["クラリチン"]],
+["ベラドンナ",3,"その他（抗コリン薬）",[]],
+["バンコマイシン",1,"抗菌薬",[]],
+["クリンダマイシン",1,"抗菌薬",["ダラシン"]],
+["アンピシリン",1,"抗菌薬",["ビクシリン"]],
+["セレコキシブ",1,"鎮痛薬（NSAIDs）",["セレコックス"]],
+["トラマドール",2,"麻薬類似薬",["トラマール","ワントラム"]],
+["オキシコドン",1,"麻薬",["オキシコンチン","オキノーム"]],
+["モルヒネ",1,"麻薬",["MSコンチン","オプソ","アンペック"]],
+["フェンタニル",1,"麻薬",["デュロテップ","フェントス"]],
+["メサドン",2,"麻薬",["メサペイン"]],
+["タペンタドール",1,"麻薬",["タペンタ"]]
+];
+
+/* ---------- 検索用インデックス作成（別名含む・長い文字列優先） ---------- */
+const searchIndex = [];
+DRUGS.forEach(d=>{
+  const [generic, score, category, aliases] = d;
+  searchIndex.push({keyword: generic, generic, score, category});
+  aliases.forEach(a=> searchIndex.push({keyword:a, generic, score, category}));
+});
+searchIndex.sort((a,b)=> b.keyword.length - a.keyword.length);
+
+/* ---------- 全薬剤一覧テーブル描画 ---------- */
+const allDrugsBody = document.getElementById('allDrugsBody');
+DRUGS.slice().sort((a,b)=> b[1]-a[1]).forEach(d=>{
+  const tr = document.createElement('tr');
+  tr.innerHTML = `<td>${d[0]}</td><td><span class="score-pill s${d[1]}">${d[1]}</span></td><td>${d[3].join('、')||'―'}</td>`;
+  allDrugsBody.appendChild(tr);
+});
+
+/* ---------- 状態 ---------- */
+let manualAdditions = {}; // lineIndex -> {generic,score,category}
+
+function normalize(str){
+  // 全角/半角スペース除去、カナ変換は行わず単純化のみ
+  return str.replace(/[\s　]+/g,'');
+}
+
+function findMatch(line){
+  const norm = normalize(line);
+  for(const entry of searchIndex){
+    if(norm.includes(normalize(entry.keyword))){
+      return entry;
+    }
+  }
+  return null;
+}
+
+function run(){
+  const raw = document.getElementById('input').value;
+  const lines = raw.split(/\r?\n/).map(l=>l.trim()).filter(l=>l.length>0);
+
+  manualAdditions = {};
+  const matched = [];
+  const unmatched = [];
+
+  lines.forEach((line, idx)=>{
+    const m = findMatch(line);
+    if(m){
+      matched.push({line, ...m});
+    } else {
+      unmatched.push({line, idx});
+    }
+  });
+
+  renderResults(matched, unmatched);
+}
+
+function renderResults(matched, unmatched){
+  document.getElementById('resultPanel').style.display='block';
+  document.getElementById('matchedPanel').style.display='block';
+  document.getElementById('unmatchedPanel').style.display = unmatched.length ? 'block' : 'none';
+
+  const matchedBody = document.getElementById('matchedBody');
+  matchedBody.innerHTML='';
+  if(matched.length===0){
+    matchedBody.innerHTML = `<tr><td colspan="4" class="empty-msg">該当する抗コリン薬は自動検出されませんでした。</td></tr>`;
+  }
+  matched.forEach(m=>{
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td class="line-orig">${escapeHtml(m.line)}</td><td><b>${m.generic}</b></td><td>${m.category}</td><td><span class="score-pill s${m.score}">${m.score}</span></td>`;
+    matchedBody.appendChild(tr);
+  });
+
+  const unmatchedList = document.getElementById('unmatchedList');
+  unmatchedList.innerHTML='';
+  unmatched.forEach(u=>{
+    const div = document.createElement('div');
+    div.className='unmatched-item';
+    const opts = DRUGS.slice().sort((a,b)=>a[0].localeCompare(b[0],'ja'))
+      .map(d=>`<option value="${d[0]}|${d[1]}|${d[2]}">${d[0]}（${d[1]}点）</option>`).join('');
+    div.innerHTML = `
+      <span class="line-orig">${escapeHtml(u.line)}</span>
+      <select data-idx="${u.idx}">
+        <option value="">－ 該当する薬剤を選択（任意） －</option>
+        ${opts}
+      </select>`;
+    unmatchedList.appendChild(div);
+  });
+  unmatchedList.querySelectorAll('select').forEach(sel=>{
+    sel.addEventListener('change', e=>{
+      const idx = e.target.dataset.idx;
+      const val = e.target.value;
+      if(val){
+        const [generic,score,category] = val.split('|');
+        manualAdditions[idx] = {generic, score:Number(score), category};
+      } else {
+        delete manualAdditions[idx];
+      }
+      recomputeTotal(matched);
+    });
+  });
+
+  recomputeTotal(matched);
+}
+
+function recomputeTotal(matched){
+  let total = matched.reduce((s,m)=>s+m.score,0);
+  let c1=0,c2=0,c3=0;
+  matched.forEach(m=>{ if(m.score===1)c1++; if(m.score===2)c2++; if(m.score===3)c3++; });
+
+  Object.values(manualAdditions).forEach(m=>{
+    total += m.score;
+    if(m.score===1)c1++; if(m.score===2)c2++; if(m.score===3)c3++;
+  });
+
+  document.getElementById('totalScore').textContent = total;
+  document.getElementById('badgeCounts').innerHTML = `
+    <span class="badge s3">スコア3：${c3}剤</span>
+    <span class="badge s2">スコア2：${c2}剤</span>
+    <span class="badge s1">スコア1：${c1}剤</span>
+  `;
+}
+
+function escapeHtml(str){
+  return str.replace(/[&<>"']/g, s=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[s]));
+}
+
+document.getElementById('runBtn').addEventListener('click', run);
+document.getElementById('clearBtn').addEventListener('click', ()=>{
+  document.getElementById('input').value='';
+  document.getElementById('resultPanel').style.display='none';
+  document.getElementById('matchedPanel').style.display='none';
+  document.getElementById('unmatchedPanel').style.display='none';
+});
+document.getElementById('sampleBtn').addEventListener('click', ()=>{
+  document.getElementById('input').value =
+`アムロジピン錠5mg 1錠 分1 朝食後
+ジフェンヒドラミン塩酸塩錠 1錠 分1 就寝前
+ソリフェナシンコハク酸塩錠5mg 1錠 分1 朝食後
+センノシド錠12mg 2錠 分1 就寝前
+パロキセチン塩酸塩水和物錠20mg 1錠 分1 朝食後`;
+  run();
+});
+</script>
+
+
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./service-worker.js').catch(() => {});
+  });
+}
+</script>
+</body>
+</html>
